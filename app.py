@@ -1,20 +1,28 @@
-import streamlit as st
+from flask import Flask, render_template, request
 import helper
 import pickle
 
-model = pickle.load(open('model.pkl','rb'))
+# Load model
+model = pickle.load(open('model.pkl', 'rb'))
 
-st.header('Duplicate Question Pairs')
+# Initialize Flask app
+app = Flask(__name__)
 
-q1 = st.text_input('Enter question 1')
-q2 = st.text_input('Enter question 2')
+@app.route('/', methods=['GET', 'POST'])
+def index():
+    result = None
 
-if st.button('Find'):
-    query = helper.query_point_creator(q1,q2)
-    result = model.predict(query)[0]
+    if request.method == 'POST':
+        q1 = request.form.get('question1')
+        q2 = request.form.get('question2')
 
-    if result:
-        st.header('Duplicate')
-    else:
-        st.header('Not Duplicate')
+        if q1 and q2:
+            query = helper.query_point_creator(q1, q2)
+            prediction = model.predict(query)[0]
 
+            result = "Duplicate" if prediction else "Not Duplicate"
+
+    return render_template('index.html', result=result)
+
+if __name__ == '__main__':
+    app.run(debug=True)
